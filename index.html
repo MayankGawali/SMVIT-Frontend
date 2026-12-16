@@ -74,7 +74,7 @@
         <ul>
             <li><a href="Day 4/01 Assignment/event.html">Event Assignment</a></li>
             <li><a href="Day 4/02 Jquery 1/index.html">jQuery 1</a></li>
-            <li><a href="Day 4/03 Jquery 2/index.html">jQuery 2</a></li>
+            <li><a href="Day 4/03 Todo list/index.html">Todo List</a></li>
             <li><a href="Day 4/04 Flappy Bird/bird.html">Flappy Bird</a></li>
         </ul>
         
@@ -93,12 +93,33 @@
         <label for="message" style="margin-top:10px;">Message</label>
         <textarea id="message" placeholder="Say hello..." ></textarea>
         <div style="margin-top:12px; text-align:right;">
-            <button class="btn">Send</button>
+            <button id="contact-send-btn" type="button" class="btn">Send</button>
         </div>
+        <p id="contact-feedback" aria-live="polite" style="font-size:0.9rem; color:#444; margin-top:8px;"></p>
         <div class="footer" style="margin-top:14px;"> Mayank Gawali</div>
     </section>
 
     <script>
+        (function () {
+            const sendBtn = document.getElementById('contact-send-btn');
+            const emailInput = document.getElementById('email');
+            const messageInput = document.getElementById('message');
+            const feedback = document.getElementById('contact-feedback');
+            if (!sendBtn || !emailInput || !messageInput || !feedback) return;
+
+            sendBtn.addEventListener('click', function () {
+                const senderEmail = emailInput.value.trim();
+                const message = messageInput.value.trim();
+                if (!senderEmail || !message) {
+                    feedback.textContent = 'Please enter both your email address and a message.';
+                    return;
+                }
+                const subject = encodeURIComponent('Portfolio Contact from ' + senderEmail);
+                const body = encodeURIComponent('From: ' + senderEmail + '\n\n' + message);
+                feedback.textContent = 'Opening your default email client to send this message...';
+                window.location.href = 'mailto:mayankgawali2006@gmail.com?subject=' + subject + '&body=' + body;
+            });
+        })();
     </script>
 </body>
 </html>
