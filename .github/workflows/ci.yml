@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "maintenance/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-workshop-repo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify relative HTML links and JavaScript syntax
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const { execFileSync } = require("child_process");
+
+            function walk(dir) {
+              let out = [];
+              for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (e.name === ".git" || e.name === ".github") continue;
+                const p = path.join(dir, e.name);
+                out = out.concat(e.isDirectory() ? walk(p) : p);
+              }
+              return out;
+            }
+
+            const files = walk(".");
+            const missing = [];
+            for (const f of files.filter(x => x.endsWith(".html"))) {
+              const html = fs.readFileSync(f, "utf8");
+              for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+                const ref = m[1];
+                if (/^(https?:|mailto:|#|javascript:|data:)/.test(ref)) continue;
+                const resolved = path.resolve(path.dirname(f), ref.split("?")[0].split("#")[0]);
+                if (!fs.existsSync(resolved)) missing.push({ file: f, ref });
+              }
+            }
+            if (missing.length > 0) {
+              console.error("Broken local references:", missing);
+              process.exit(1);
+            }
+            for (const jsFile of files.filter(x => x.endsWith(".js"))) {
+              execFileSync(process.execPath, ["--check", jsFile]);
+            }
+            console.log("Verified HTML references and", files.filter(x => x.endsWith(".js")).length, "JS files.");
+          '
